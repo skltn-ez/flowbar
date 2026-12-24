@@ -1,5 +1,6 @@
 package app.flowbar
 
+import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -31,6 +32,7 @@ class MeterService : Service() {
     private lateinit var openApp: PendingIntent
     private lateinit var stopAction: Notification.Action
     private var shown: Shown? = null
+    private var running = false
 
     private val tick = object : Runnable {
         override fun run() {
@@ -75,15 +77,22 @@ class MeterService : Service() {
         ).build()
 
         val first = Reading(Speed.ZERO, Connection(Link.NONE))
-        startForeground(NOTIFICATION_ID, build(describe(first)), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-
         watcher = NetworkWatcher(this, handler)
+        try {
+            startForeground(
+                NOTIFICATION_ID, build(describe(first)), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } catch (e: ForegroundServiceStartNotAllowedException) {
+            // Android refused to bring the meter back in the background. Opening the app restarts it.
+            stopSelf()
+            return
+        }
         watcher.start()
         settings.prefs.registerOnSharedPreferenceChangeListener(settingsListener)
         registerReceiver(screenReceiver, IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
         })
+        running = true
         if (getSystemService(PowerManager::class.java).isInteractive) resume()
     }
 
@@ -93,15 +102,19 @@ class MeterService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        if (!running) return START_NOT_STICKY
+        shown = null // Post again even if nothing changed, such as after notifications are allowed.
         return START_STICKY
     }
 
     override fun onDestroy() {
-        pause()
-        unregisterReceiver(screenReceiver)
-        settings.prefs.unregisterOnSharedPreferenceChangeListener(settingsListener)
-        watcher.stop()
-        Meter.publish(null)
+        if (running) {
+            pause()
+            unregisterReceiver(screenReceiver)
+            settings.prefs.unregisterOnSharedPreferenceChangeListener(settingsListener)
+            watcher.stop()
+            Meter.publish(null)
+        }
         super.onDestroy()
     }
 

@@ -69,6 +69,7 @@ class MainActivity : Activity() {
     }
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<String>, results: IntArray) {
+        if (settings.enabled) MeterService.start(this)
         render(Meter.latest)
     }
 

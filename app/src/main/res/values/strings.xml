@@ -9,7 +9,7 @@
     <string name="none">–</string>
     <string name="starting">Starting…</string>
     <string name="meter_off">The meter is off</string>
-    <string name="notification_title">↓ %1$s   ↑ %2$s</string>
+    <string name="notification_title">"↓ %1$s   ↑ %2$s"</string>
     <string name="wifi_strength">Wi-Fi %1$d/4 bars, %2$d dBm</string>
     <string name="wifi_unknown">Wi-Fi, strength unavailable</string>
     <string name="on_mobile">On mobile data</string>

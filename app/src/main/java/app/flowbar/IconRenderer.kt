@@ -37,7 +37,6 @@ class IconRenderer {
         paint.getTextBounds(text, 0, text.length, bounds)
         if (bounds.width() > SIZE) {
             paint.textScaleX = SIZE.toFloat() / bounds.width() * 0.98f
-            paint.getTextBounds(text, 0, text.length, bounds)
         }
         paint.getTextBounds(text, 0, text.length, bounds)
         val x = (SIZE - bounds.width()) / 2f - bounds.left
