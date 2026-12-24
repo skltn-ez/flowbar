@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Flowbar</string>
+    <string name="channel_name">Live speed</string>
+    <string name="download">Download</string>
+    <string name="upload">Upload</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="none">–</string>
+    <string name="starting">Starting…</string>
+    <string name="meter_off">The meter is off</string>
+    <string name="notification_title">↓ %1$s   ↑ %2$s</string>
+    <string name="wifi_strength">Wi-Fi %1$d/4 bars, %2$d dBm</string>
+    <string name="wifi_unknown">Wi-Fi, strength unavailable</string>
+    <string name="on_mobile">On mobile data</string>
+    <string name="on_other">On a wired or other connection</string>
+    <string name="offline">No connection</string>
+    <string name="notice">Notifications are off, so the speed can\'t appear in the status bar. Tap to turn them on.</string>
+    <string name="units_label">Units</string>
+    <string name="refresh_label">Refresh</string>
+    <string name="icon_label">Status bar icon</string>
+    <string name="boot_label">Start after reboot</string>
+    <string-array name="units">
+        <item>Bytes (MB/s)</item>
+        <item>Bits (Mb/s)</item>
+    </string-array>
+    <string-array name="refresh">
+        <item>Every second</item>
+        <item>Every 2 seconds</item>
+        <item>Every 5 seconds</item>
+    </string-array>
+    <string-array name="icon_modes">
+        <item>Download and upload</item>
+        <item>Download only</item>
+        <item>Upload only</item>
+    </string-array>
+</resources>

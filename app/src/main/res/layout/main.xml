@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView style="@style/Caption" android:text="@string/download" />
+        <TextView android:id="@+id/down" style="@style/Figure" />
+
+        <TextView style="@style/Caption" android:layout_marginTop="16dp" android:text="@string/upload" />
+        <TextView android:id="@+id/up" style="@style/Figure" />
+
+        <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
+            <app.flowbar.SignalBarsView
+                android:id="@+id/bars"
+                android:layout_width="28dp"
+                android:layout_height="22dp"
+                android:layout_marginEnd="12dp"
+                android:importantForAccessibility="no" />
+            <TextView android:id="@+id/link" style="@style/Label" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/notice"
+            style="@style/Caption"
+            android:minHeight="48dp"
+            android:gravity="center_vertical"
+            android:text="@string/notice"
+            android:textColor="@color/accent"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/toggle"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="24dp" />
+
+        <LinearLayout style="@style/Row">
+            <TextView style="@style/Label" android:labelFor="@+id/units" android:text="@string/units_label" />
+            <Spinner android:id="@+id/units" android:layout_width="wrap_content" android:layout_height="48dp" />
+        </LinearLayout>
+        <LinearLayout style="@style/Row">
+            <TextView style="@style/Label" android:labelFor="@+id/refresh" android:text="@string/refresh_label" />
+            <Spinner android:id="@+id/refresh" android:layout_width="wrap_content" android:layout_height="48dp" />
+        </LinearLayout>
+        <LinearLayout style="@style/Row">
+            <TextView style="@style/Label" android:labelFor="@+id/icon_mode" android:text="@string/icon_label" />
+            <Spinner android:id="@+id/icon_mode" android:layout_width="wrap_content" android:layout_height="48dp" />
+        </LinearLayout>
+        <Switch
+            android:id="@+id/boot"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="@string/boot_label"
+            android:textSize="16sp" />
+    </LinearLayout>
+</ScrollView>
