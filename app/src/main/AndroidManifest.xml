@@ -25,6 +25,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".UsageActivity"
+            android:exported="false"
+            android:label="@string/usage_title"
+            android:parentActivityName=".MainActivity" />
+
         <service
             android:name=".MeterService"
             android:exported="false"

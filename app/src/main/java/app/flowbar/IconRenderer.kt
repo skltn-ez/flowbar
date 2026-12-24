@@ -19,12 +19,16 @@ class IconRenderer {
         typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
     }
 
-    /** Two equal lines. The same bitmap is reused on every call. */
-    fun draw(top: String, bottom: String): Bitmap {
+    /** One centred line, or two when [second] is given. The same bitmap is reused on every call. */
+    fun draw(first: String, second: String? = null): Bitmap {
         canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
-        val half = (SIZE - GAP) / 2
-        drawFitted(top, 0, half)
-        drawFitted(bottom, SIZE - half, half)
+        if (second == null) {
+            drawFitted(first, (SIZE - SINGLE) / 2, SINGLE)
+        } else {
+            val half = (SIZE - GAP) / 2
+            drawFitted(first, 0, half)
+            drawFitted(second, SIZE - half, half)
+        }
         return bitmap
     }
 
@@ -46,5 +50,6 @@ class IconRenderer {
     private companion object {
         const val SIZE = 96
         const val GAP = 10
+        const val SINGLE = 46
     }
 }

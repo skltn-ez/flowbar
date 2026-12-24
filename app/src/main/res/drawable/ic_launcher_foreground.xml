@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Scaled to two thirds because launchers show only the middle 72 of these 108 units. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF" android:pathData="M39,34h8v26h9l-13,15l-13,-15h9z" />
-    <path android:fillColor="#A8C7FA" android:pathData="M61,74h8v-26h9l-13,-15l-13,15h9z" />
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.667" android:scaleY="0.667">
+        <path android:fillColor="#FFFFFF" android:pathData="M30,28h12v30h10l-16,19l-16,-19h10z" />
+        <path android:fillColor="#FFB65C" android:pathData="M66,80h12v-30h10l-16,-19l-16,19h10z" />
+    </group>
 </vector>

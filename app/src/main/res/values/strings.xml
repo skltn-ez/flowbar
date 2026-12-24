@@ -10,7 +10,17 @@
     <string name="starting">Starting…</string>
     <string name="meter_off">The meter is off</string>
     <string name="notification_title">"↓ %1$s   ↑ %2$s"</string>
-    <string name="wifi_strength">Wi-Fi %1$d/4 bars, %2$d dBm</string>
+    <string name="wifi_strength">Wi-Fi %1$d%%</string>
+    <string name="wifi_strength_label">Wi-Fi strength</string>
+    <string name="percent">%1$d%%</string>
+    <string name="usage_today">Data used today</string>
+    <string name="usage_title">Usage log</string>
+    <string name="usage_month">Last 30 days</string>
+    <string name="usage_split">Wi-Fi %1$s, mobile %2$s</string>
+    <string name="usage_empty">Nothing logged yet. Data is counted while the meter is on.</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="back">Back</string>
     <string name="wifi_unknown">Wi-Fi, strength unavailable</string>
     <string name="on_mobile">On mobile data</string>
     <string name="on_other">On a wired or other connection</string>
@@ -30,8 +40,8 @@
         <item>Every 5 seconds</item>
     </string-array>
     <string-array name="icon_modes">
-        <item>Download and upload</item>
         <item>Download only</item>
         <item>Upload only</item>
+        <item>Download and upload</item>
     </string-array>
 </resources>

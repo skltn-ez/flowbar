@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="accent">@android:color/system_accent1_200</color>
+    <color name="background">#0B1523</color>
+    <color name="ink">#EEF3F9</color>
+    <color name="soft">#A9B7C9</color>
+    <color name="track">#1B2A3E</color>
+    <color name="line">#26374D</color>
+    <color name="down">#6FA6FF</color>
+    <color name="up">#FFB65C</color>
+    <color name="button">#8FBAFF</color>
+    <color name="on_button">#0B1523</color>
+    <bool name="light">false</bool>
 </resources>

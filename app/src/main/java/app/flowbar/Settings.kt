@@ -2,7 +2,8 @@ package app.flowbar
 
 import android.content.Context
 
-enum class IconMode { BOTH, DOWN, UP }
+/** In the order the app screen lists them. */
+enum class IconMode { DOWN, UP, BOTH }
 
 class Settings(context: Context) {
     val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -25,6 +26,6 @@ class Settings(context: Context) {
         set(value) = prefs.edit().putInt("refreshSeconds", value).apply()
 
     var iconMode: IconMode
-        get() = IconMode.entries.getOrElse(prefs.getInt("iconMode", 0)) { IconMode.BOTH }
-        set(value) = prefs.edit().putInt("iconMode", value.ordinal).apply()
+        get() = IconMode.entries.find { it.name == prefs.getString("icon", null) } ?: IconMode.DOWN
+        set(value) = prefs.edit().putString("icon", value.name).apply()
 }

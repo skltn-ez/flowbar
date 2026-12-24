@@ -18,14 +18,17 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.provider.Settings.Global
+import java.time.LocalDate
 
 class MeterService : Service() {
-    private data class Shown(val top: String, val bottom: String, val title: String, val text: String)
+    private data class Shown(val first: String, val second: String?, val title: String, val text: String)
 
     private val handler = Handler(Looper.getMainLooper())
     private val calculator = SpeedCalculator()
     private val icon = IconRenderer()
     private lateinit var settings: Settings
+    private lateinit var usage: UsageLog
     private lateinit var watcher: NetworkWatcher
     private lateinit var notifications: NotificationManager
     private lateinit var formatter: SpeedFormatter
@@ -33,20 +36,25 @@ class MeterService : Service() {
     private lateinit var stopAction: Notification.Action
     private var shown: Shown? = null
     private var running = false
+    private var lastLogged = 0L
 
     private val tick = object : Runnable {
         override fun run() {
             handler.postDelayed(this, settings.refreshSeconds * 1000L)
-            show(Reading(
-                calculator.update(SystemClock.elapsedRealtime(), watcher.counters()),
-                watcher.connection(),
-            ))
+            val now = SystemClock.elapsedRealtime()
+            show(Reading(calculator.update(now, watcher.counters()), watcher.connection()))
+            if (now - lastLogged >= LOG_EVERY_MS) logUsage()
         }
     }
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == Intent.ACTION_SCREEN_ON) resume() else pause()
+            if (intent.action == Intent.ACTION_SCREEN_ON) {
+                resume()
+            } else {
+                pause()
+                logUsage()
+            }
         }
     }
 
@@ -77,7 +85,8 @@ class MeterService : Service() {
         ).build()
 
         val first = Reading(Speed.ZERO, Connection(Link.NONE))
-        watcher = NetworkWatcher(this, handler)
+        usage = UsageLog(this)
+        watcher = NetworkWatcher(this, handler, usage.baseline().mapValues { it.value.mobile })
         try {
             startForeground(
                 NOTIFICATION_ID, build(describe(first)), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -110,6 +119,8 @@ class MeterService : Service() {
     override fun onDestroy() {
         if (running) {
             pause()
+            logUsage()
+            if (!settings.enabled) usage.forgetReadings()
             unregisterReceiver(screenReceiver)
             settings.prefs.unregisterOnSharedPreferenceChangeListener(settingsListener)
             watcher.stop()
@@ -126,6 +137,12 @@ class MeterService : Service() {
 
     private fun pause() = handler.removeCallbacks(tick)
 
+    private fun logUsage() {
+        lastLogged = SystemClock.elapsedRealtime()
+        val boots = Global.getInt(contentResolver, Global.BOOT_COUNT, 0)
+        usage.record(LocalDate.now(), boots, watcher.samples())
+    }
+
     private fun show(reading: Reading) {
         Meter.publish(reading)
         val next = describe(reading)
@@ -136,27 +153,21 @@ class MeterService : Service() {
 
     private fun describe(reading: Reading): Shown {
         val (down, up) = reading.speed
-        val (top, bottom) = when (settings.iconMode) {
+        val (first, second) = when (settings.iconMode) {
             IconMode.BOTH -> formatter.short(down) to formatter.short(up)
-            IconMode.DOWN -> split(down)
-            IconMode.UP -> split(up)
+            IconMode.DOWN -> formatter.short(down) to null
+            IconMode.UP -> formatter.short(up) to null
         }
         return Shown(
-            top, bottom,
+            first, second,
             getString(R.string.notification_title, formatter.full(down), formatter.full(up)),
             connectionText(reading.connection),
         )
     }
 
-    /** One speed on its own: the number on top and its unit below. */
-    private fun split(speed: Long): Pair<String, String> {
-        val (number, unit) = formatter.full(speed).split(" ")
-        return number to unit
-    }
-
     private fun build(shown: Shown): Notification =
         Notification.Builder(this, CHANNEL)
-            .setSmallIcon(Icon.createWithBitmap(icon.draw(shown.top, shown.bottom)))
+            .setSmallIcon(Icon.createWithBitmap(icon.draw(shown.first, shown.second)))
             .setContentTitle(shown.title)
             .setContentText(shown.text)
             .setContentIntent(openApp)
@@ -171,6 +182,7 @@ class MeterService : Service() {
 
     companion object {
         private const val CHANNEL = "meter"
+        private const val LOG_EVERY_MS = 30_000L
         private const val NOTIFICATION_ID = 1
         private const val ACTION_STOP = "app.flowbar.STOP"
 
@@ -185,8 +197,8 @@ class MeterService : Service() {
 }
 
 fun Context.connectionText(connection: Connection): String = when (connection.link) {
-    Link.WIFI -> connection.dbm
-        ?.let { getString(R.string.wifi_strength, connection.bars, it) }
+    Link.WIFI -> connection.percent
+        ?.let { getString(R.string.wifi_strength, it) }
         ?: getString(R.string.wifi_unknown)
     Link.MOBILE -> getString(R.string.on_mobile)
     Link.OTHER -> getString(R.string.on_other)

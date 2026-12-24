@@ -1,37 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="accent">@android:color/system_accent1_600</color>
-    <color name="launcher_background">#0B57D0</color>
+    <color name="brand">#0A4FC4</color>
+    <color name="notice">#FFB65C</color>
+    <color name="on_notice">#101D2E</color>
 
-    <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.DayNight">
-        <item name="android:windowActionBar">false</item>
-        <item name="android:windowNoTitle">true</item>
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorBackground">@color/background</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/soft</item>
+        <item name="android:colorAccent">@color/button</item>
+        <item name="android:colorControlHighlight">#33808080</item>
+        <item name="android:windowLightStatusBar">@bool/light</item>
+        <item name="android:windowLightNavigationBar">@bool/light</item>
     </style>
     <style name="Label">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
         <item name="android:textSize">16sp</item>
-        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:textColor">@color/ink</item>
     </style>
     <style name="Caption">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textSize">14sp</item>
-        <item name="android:textColor">?android:attr/textColorSecondary</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/soft</item>
     </style>
+    <!-- Sized in dp: it is already large, and must fit beside the other column. -->
     <style name="Figure">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textSize">44sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textSize">58dp</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:textStyle">bold</item>
         <item name="android:fontFeatureSettings">tnum</item>
-        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:textColor">@color/ink</item>
     </style>
     <style name="Row">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:minHeight">56dp</item>
+        <item name="android:minHeight">50dp</item>
         <item name="android:gravity">center_vertical</item>
         <item name="android:orientation">horizontal</item>
+    </style>
+    <style name="Choice">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@null</item>
+        <item name="android:popupBackground">@drawable/popup</item>
+        <item name="android:gravity">end|center_vertical</item>
     </style>
 </resources>

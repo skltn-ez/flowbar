@@ -13,30 +13,34 @@ import android.os.Handler
 enum class Link { NONE, WIFI, MOBILE, OTHER }
 
 /** What the connection is, plus Wi-Fi strength when it is Wi-Fi and the reading is valid. */
-data class Connection(
-    val link: Link,
-    val dbm: Int? = null,
-    val bars: Int = 0,
-)
+data class Connection(val link: Link, val dbm: Int? = null) {
+    /** The usual linear scale: -100 dBm or weaker is 0%, -50 dBm or stronger is 100%. */
+    val percent: Int? get() = dbm?.let { (2 * (it + 100)).coerceIn(0, 100) }
+}
 
 /**
  * Follows the phone's real networks. NetworkRequest leaves VPNs out by default, so
  * traffic through a VPN is counted once, on the network that carries it.
  */
-class NetworkWatcher(context: Context, private val handler: Handler) {
+class NetworkWatcher(context: Context, private val handler: Handler, known: Map<String, Boolean>) {
     private class Entry(var iface: String? = null, var caps: NetworkCapabilities? = null)
 
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val wifi = context.applicationContext.getSystemService(WifiManager::class.java)
     private val networks = HashMap<Network, Entry>()
 
+    /** Every Wi-Fi and mobile interface seen so far, and whether it is mobile. */
+    private val seen = HashMap(known)
+
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
             networks.getOrPut(network, ::Entry).caps = caps
+            remember(network)
         }
 
         override fun onLinkPropertiesChanged(network: Network, link: LinkProperties) {
             networks.getOrPut(network, ::Entry).iface = link.interfaceName
+            remember(network)
         }
 
         override fun onLost(network: Network) {
@@ -56,15 +60,33 @@ class NetworkWatcher(context: Context, private val handler: Handler) {
         networks.clear()
     }
 
-    fun counters(): Map<String, Counters> {
-        val result = HashMap<String, Counters>()
+    private fun remember(network: Network) {
+        val entry = networks[network] ?: return
+        val name = entry.iface ?: return
+        val caps = entry.caps ?: return
+        when {
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> seen[name] = false
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> seen[name] = true
+        }
+    }
+
+    /** Counters for the networks connected now. */
+    fun counters(): Map<String, Counters> = buildMap {
         for (entry in networks.values) {
             val name = entry.iface ?: continue
-            val rx = TrafficStats.getRxBytes(name)
-            val tx = TrafficStats.getTxBytes(name)
-            if (rx >= 0 && tx >= 0) result[name] = Counters(rx, tx)
+            read(name)?.let { put(name, it) }
         }
-        return result
+    }
+
+    /** Counters for the usage log, including networks that have since disconnected. */
+    fun samples(): Map<String, Sample> = buildMap {
+        for ((name, mobile) in seen) read(name)?.let { put(name, Sample(mobile, it)) }
+    }
+
+    private fun read(name: String): Counters? {
+        val rx = TrafficStats.getRxBytes(name)
+        val tx = TrafficStats.getTxBytes(name)
+        return if (rx >= 0 && tx >= 0) Counters(rx, tx) else null
     }
 
     fun connection(): Connection {
@@ -84,9 +106,6 @@ class NetworkWatcher(context: Context, private val handler: Handler) {
         val live = wifi.connectionInfo?.rssi
         val reported = all.first { it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) }.signalStrength
         val dbm = listOfNotNull(live, reported).firstOrNull { it in -126..-1 }
-            ?: return Connection(Link.WIFI)
-        val max = wifi.maxSignalLevel.coerceAtLeast(1)
-        val bars = Math.round(wifi.calculateSignalLevel(dbm) * 4f / max)
-        return Connection(Link.WIFI, dbm, bars)
+        return Connection(Link.WIFI, dbm)
     }
 }

@@ -2,63 +2,156 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fillViewport="true"
     android:fitsSystemWindows="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:paddingHorizontal="24dp"
+        android:paddingBottom="12dp">
 
-        <TextView style="@style/Caption" android:text="@string/download" />
-        <TextView android:id="@+id/down" style="@style/Figure" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:paddingTop="12dp"
+            android:paddingBottom="16dp"
+            android:text="@string/app_name"
+            android:textColor="@color/ink"
+            android:textSize="24sp"
+            android:textStyle="bold" />
 
-        <TextView style="@style/Caption" android:layout_marginTop="16dp" android:text="@string/upload" />
-        <TextView android:id="@+id/up" style="@style/Figure" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:minHeight="260dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
 
-        <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="16dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView style="@style/Caption" android:text="@string/download" />
+                <TextView android:id="@+id/down" style="@style/Figure" />
+                <app.flowbar.FlowBarView
+                    android:id="@+id/down_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="12dp"
+                    android:layout_weight="1"
+                    android:importantForAccessibility="no" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <app.flowbar.FlowBarView
+                    android:id="@+id/up_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginBottom="12dp"
+                    android:layout_weight="1"
+                    android:importantForAccessibility="no" />
+                <TextView android:id="@+id/up" style="@style/Figure" />
+                <TextView style="@style/Caption" android:text="@string/upload" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout style="@style/Row" android:layout_marginTop="10dp" android:minHeight="60dp">
             <app.flowbar.SignalBarsView
                 android:id="@+id/bars"
-                android:layout_width="28dp"
-                android:layout_height="22dp"
-                android:layout_marginEnd="12dp"
+                android:layout_width="33dp"
+                android:layout_height="24dp"
+                android:layout_marginEnd="14dp"
                 android:importantForAccessibility="no" />
-            <TextView android:id="@+id/link" style="@style/Label" />
+            <TextView android:id="@+id/link" style="@style/Label" android:fontFamily="sans-serif-medium" />
+            <TextView
+                android:id="@+id/strength"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/soft"
+                android:textSize="16sp" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/notice"
-            style="@style/Caption"
-            android:minHeight="48dp"
-            android:gravity="center_vertical"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/rounded"
+            android:backgroundTint="@color/notice"
+            android:fontFamily="sans-serif-medium"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="12dp"
             android:text="@string/notice"
-            android:textColor="@color/accent"
+            android:textColor="@color/on_notice"
+            android:textSize="15sp"
             android:visibility="gone" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/line" />
+
+        <LinearLayout
+            android:id="@+id/usage"
+            style="@style/Row"
+            android:background="?android:attr/selectableItemBackground">
+            <TextView style="@style/Label" android:text="@string/usage_today" />
+            <TextView
+                android:id="@+id/used_today"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:drawableEnd="@drawable/chevron_end"
+                android:drawablePadding="8dp"
+                android:gravity="center_vertical"
+                android:textColor="@color/soft"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Row">
+            <TextView style="@style/Label" android:labelFor="@+id/units" android:text="@string/units_label" />
+            <Spinner android:id="@+id/units" style="@style/Choice" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Row">
+            <TextView style="@style/Label" android:labelFor="@+id/refresh" android:text="@string/refresh_label" />
+            <Spinner android:id="@+id/refresh" style="@style/Choice" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Row">
+            <TextView style="@style/Label" android:labelFor="@+id/icon_mode" android:text="@string/icon_label" />
+            <Spinner android:id="@+id/icon_mode" style="@style/Choice" />
+        </LinearLayout>
+
+        <Switch
+            android:id="@+id/boot"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="50dp"
+            android:text="@string/boot_label"
+            android:textColor="@color/ink"
+            android:textSize="16sp"
+            android:thumb="@drawable/switch_thumb"
+            android:track="@drawable/switch_track" />
 
         <Button
             android:id="@+id/toggle"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="24dp" />
-
-        <LinearLayout style="@style/Row">
-            <TextView style="@style/Label" android:labelFor="@+id/units" android:text="@string/units_label" />
-            <Spinner android:id="@+id/units" android:layout_width="wrap_content" android:layout_height="48dp" />
-        </LinearLayout>
-        <LinearLayout style="@style/Row">
-            <TextView style="@style/Label" android:labelFor="@+id/refresh" android:text="@string/refresh_label" />
-            <Spinner android:id="@+id/refresh" android:layout_width="wrap_content" android:layout_height="48dp" />
-        </LinearLayout>
-        <LinearLayout style="@style/Row">
-            <TextView style="@style/Label" android:labelFor="@+id/icon_mode" android:text="@string/icon_label" />
-            <Spinner android:id="@+id/icon_mode" android:layout_width="wrap_content" android:layout_height="48dp" />
-        </LinearLayout>
-        <Switch
-            android:id="@+id/boot"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:text="@string/boot_label"
-            android:textSize="16sp" />
+            android:layout_marginTop="12dp"
+            android:background="@drawable/rounded"
+            android:stateListAnimator="@null"
+            android:textAllCaps="false"
+            android:textSize="17sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </ScrollView>

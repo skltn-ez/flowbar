@@ -7,6 +7,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
 import android.widget.Button
+import android.widget.ListView
+import android.widget.TextView
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -86,21 +89,74 @@ class AppTest {
         activity.findViewById<Button>(R.id.toggle).performClick()
         assertTrue(Settings(app).enabled)
         assertNotNull(shadowOf(app).nextStartedService)
-        Meter.publish(Reading(Speed(12_400_000, 860_000), Connection(Link.WIFI, -61, 3)))
-        ShadowLooper.runUiThreadTasks()
+        Meter.publish(Reading(Speed(12_400_000, 860_000), Connection(Link.WIFI, -61)))
+        ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS)
+        assertEquals("Wi-Fi strength", activity.findViewById<TextView>(R.id.link).text.toString())
+        assertEquals("78%", activity.findViewById<TextView>(R.id.strength).text.toString())
+        assertEquals("Wi-Fi 78%", app.connectionText(Connection(Link.WIFI, -61)))
+        assertEquals("12 MB/s", activity.findViewById<TextView>(R.id.down).text.toString())
         val root: View = activity.window.decorView
         val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bitmap))
         save(bitmap, "screen-$name")
+        seedUsage()
+        val log = Robolectric.buildActivity(UsageActivity::class.java).setup().get()
+        ShadowLooper.runUiThreadTasks()
+        val list = log.findViewById<ListView>(R.id.days)
+        assertEquals(3, list.count)
+        assertEquals("Today", list.getChildAt(0).findViewById<TextView>(R.id.day).text.toString())
+        val page = log.window.decorView
+        val shot = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+        page.draw(Canvas(shot))
+        save(shot, "usage-$name")
         Meter.publish(null)
     }
 
     @Test fun iconFillsItsSquare() {
         val icon = IconRenderer()
-        for ((top, bottom) in listOf("1.2M" to "300K", "0K" to "0K", "999K" to "0.4K", "12M" to "1.0M", "12" to "MB/s")) {
+        for ((top, bottom) in listOf("1.2M" to "300K", "0K" to "0K", "999K" to "0.4K", "12M" to "1.0M")) {
             val bitmap = icon.draw(top, bottom)
             save(bitmap, "icon-$top-$bottom".replace("/", ""))
             assertEquals(0, bitmap.getPixel(48, 48)) // The gap between the lines stays clear.
         }
+    }
+
+    private fun seedUsage() {
+        val log = UsageLog(app)
+        val today = LocalDate.now()
+        fun at(day: LocalDate, wifi: Long, mobile: Long) = log.record(day, 1, mapOf(
+            "wlan0" to Sample(false, Counters(wifi * 9, wifi)), "rmnet0" to Sample(true, Counters(mobile * 9, mobile))))
+        at(today.minusDays(2), 0, 0)
+        at(today.minusDays(2), 210_000_000, 12_000_000)
+        at(today.minusDays(1), 380_000_000, 12_000_000)
+        at(today, 412_000_000, 30_000_000)
+    }
+
+    @Test fun oneLineIcons() {
+        val icon = IconRenderer()
+        for (text in listOf("140K", "4.2M", "0K", "12M", "999K")) {
+            val bitmap = icon.draw(text)
+            save(bitmap, "icon-$text")
+            assertEquals(0, bitmap.getPixel(48, 10))
+            assertEquals(0, bitmap.getPixel(48, 86))
+        }
+    }
+
+    @Test fun iconShowsDownloadOnlyByDefault() {
+        assertEquals(IconMode.DOWN, Settings(app).iconMode)
+        Settings(app).iconMode = IconMode.BOTH
+        assertEquals(IconMode.BOTH, Settings(app).iconMode)
+    }
+
+    @Test fun strengthPercent() {
+        fun at(dbm: Int?) = Connection(Link.WIFI, dbm).percent
+        assertEquals(listOf(100, 100, 84, 0, 0, null), listOf(-30, -50, -58, -100, -110, null).map(::at))
+    }
+
+    @Test fun barLevels() {
+        assertEquals(0f, FlowBarView.level(0))
+        assertEquals(0f, FlowBarView.level(1000))
+        assertEquals(0.6f, FlowBarView.level(1_000_000), 0.001f)
+        assertEquals(1f, FlowBarView.level(900_000_000))
     }
 }

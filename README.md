@@ -4,6 +4,7 @@ A small native Android app that keeps live download and upload speed in the stat
 
 - Android 12 and newer, written in Kotlin with no third-party runtime libraries
 - No internet permission: it reads Android's own traffic counters and sends nothing
+- A daily usage log, split by Wi-Fi and mobile, kept on the phone for 90 days
 - Takes no readings while the screen is off
 - Traffic through a VPN is meant to be counted once, on the network that carries it
 

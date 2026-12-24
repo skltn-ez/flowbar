@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#F3F6FA</color>
+    <color name="ink">#101D2E</color>
+    <color name="soft">#4E5E73</color>
+    <color name="track">#DDE5EF</color>
+    <color name="line">#D0DAE6</color>
+    <color name="down">#0A4FC4</color>
+    <color name="up">#FFA63D</color>
+    <color name="button">#0A4FC4</color>
+    <color name="on_button">#FFFFFF</color>
+    <bool name="light">true</bool>
+</resources>

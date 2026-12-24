@@ -13,8 +13,14 @@ class SpeedFormatter(private val useBits: Boolean) {
 
     /** For the notification and app screen: "1.2 MB/s" or "9.6 Mb/s". */
     fun full(bytesPerSecond: Long): String {
+        val (number, unit) = parts(bytesPerSecond)
+        return "$number $unit"
+    }
+
+    /** The number and its full unit, for screens that size them differently. */
+    fun parts(bytesPerSecond: Long): Pair<String, String> {
         val (number, unit) = scale(bytesPerSecond)
-        return "$number $unit${if (useBits) "b" else "B"}/s"
+        return number to "$unit${if (useBits) "b" else "B"}/s"
     }
 
     private fun scale(bytesPerSecond: Long): Pair<String, String> {
