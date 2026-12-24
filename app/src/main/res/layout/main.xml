@@ -118,17 +118,17 @@
         </LinearLayout>
 
         <LinearLayout style="@style/Row">
-            <TextView style="@style/Label" android:labelFor="@+id/units" android:text="@string/units_label" />
+            <TextView style="@style/Label" android:layout_width="wrap_content" android:layout_weight="0" android:labelFor="@+id/units" android:text="@string/units_label" />
             <Spinner android:id="@+id/units" style="@style/Choice" />
         </LinearLayout>
 
         <LinearLayout style="@style/Row">
-            <TextView style="@style/Label" android:labelFor="@+id/refresh" android:text="@string/refresh_label" />
+            <TextView style="@style/Label" android:layout_width="wrap_content" android:layout_weight="0" android:labelFor="@+id/refresh" android:text="@string/refresh_label" />
             <Spinner android:id="@+id/refresh" style="@style/Choice" />
         </LinearLayout>
 
         <LinearLayout style="@style/Row">
-            <TextView style="@style/Label" android:labelFor="@+id/icon_mode" android:text="@string/icon_label" />
+            <TextView style="@style/Label" android:layout_width="wrap_content" android:layout_weight="0" android:labelFor="@+id/icon_mode" android:text="@string/icon_label" />
             <Spinner android:id="@+id/icon_mode" style="@style/Choice" />
         </LinearLayout>
 
@@ -140,6 +140,7 @@
             android:text="@string/boot_label"
             android:textColor="@color/ink"
             android:textSize="16sp"
+            android:splitTrack="false"
             android:thumb="@drawable/switch_thumb"
             android:track="@drawable/switch_track" />
 
@@ -151,6 +152,7 @@
             android:text="@string/floating_label"
             android:textColor="@color/ink"
             android:textSize="16sp"
+            android:splitTrack="false"
             android:thumb="@drawable/switch_thumb"
             android:track="@drawable/switch_track" />
 
