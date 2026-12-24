@@ -6,8 +6,13 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
+import android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION
+import android.provider.Settings.EXTRA_APP_PACKAGE
+import android.provider.Settings.canDrawOverlays
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.RelativeSizeSpan
@@ -15,6 +20,7 @@ import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
@@ -33,6 +39,7 @@ class MainActivity : Activity() {
     private lateinit var bars: SignalBarsView
     private lateinit var toggle: Button
     private lateinit var notice: TextView
+    private lateinit var floating: Switch
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,10 +61,27 @@ class MainActivity : Activity() {
         notice = findViewById(R.id.notice)
 
         toggle.setOnClickListener { if (settings.enabled) turnOff() else turnOn() }
-        notice.setOnClickListener {
-            startActivity(
-                Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName))
+        notice.setOnClickListener { openNotificationSettings() }
+        findViewById<View>(R.id.hide_notification).setOnClickListener { openNotificationSettings() }
+
+        floating = findViewById(R.id.floating)
+        floating.setOnCheckedChangeListener { _, checked ->
+            settings.floating = checked
+            showFloatingOptions()
+            if (checked && !canDrawOverlays(this)) {
+                startActivity(Intent(ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            }
+        }
+        findViewById<SeekBar>(R.id.position).apply {
+            progress = settings.floatingPosition
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
+                    if (fromUser) settings.floatingPosition = value
+                }
+
+                override fun onStartTrackingTouch(bar: SeekBar) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar) = Unit
+            })
         }
 
         choice(R.id.units, R.array.units, if (settings.useBits) 1 else 0) { settings.useBits = it == 1 }
@@ -75,6 +99,10 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        // Back from Android's permission screen, or the permission was taken away since.
+        if (settings.floating && !canDrawOverlays(this)) settings.floating = false
+        floating.isChecked = settings.floating
+        showFloatingOptions()
         Meter.listener = ::render
         // Android can kill the service without the user turning it off; bring it back.
         if (settings.enabled && Meter.latest == null) MeterService.start(this)
@@ -89,6 +117,15 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(code: Int, permissions: Array<String>, results: IntArray) {
         if (settings.enabled) MeterService.start(this)
         render(Meter.latest)
+    }
+
+    private fun showFloatingOptions() {
+        findViewById<View>(R.id.floating_options).visibility =
+            if (floating.isChecked) View.VISIBLE else View.GONE
+    }
+
+    private fun openNotificationSettings() {
+        startActivity(Intent(ACTION_APP_NOTIFICATION_SETTINGS).putExtra(EXTRA_APP_PACKAGE, packageName))
     }
 
     private fun turnOn() {
@@ -134,7 +171,7 @@ class MainActivity : Activity() {
         toggle.setTextColor(getColor(if (on) R.color.ink else R.color.on_button))
         toggle.backgroundTintList = ColorStateList.valueOf(getColor(if (on) R.color.track else R.color.button))
         val blocked = !getSystemService(NotificationManager::class.java).areNotificationsEnabled()
-        notice.visibility = if (on && blocked) View.VISIBLE else View.GONE
+        notice.visibility = if (on && blocked && !settings.floating) View.VISIBLE else View.GONE
     }
 
     /** A large number with a smaller unit after it. */

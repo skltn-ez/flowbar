@@ -143,6 +143,49 @@
             android:thumb="@drawable/switch_thumb"
             android:track="@drawable/switch_track" />
 
+        <Switch
+            android:id="@+id/floating"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="50dp"
+            android:text="@string/floating_label"
+            android:textColor="@color/ink"
+            android:textSize="16sp"
+            android:thumb="@drawable/switch_thumb"
+            android:track="@drawable/switch_track" />
+
+        <LinearLayout
+            android:id="@+id/floating_options"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <LinearLayout style="@style/Row">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:labelFor="@+id/position"
+                    android:text="@string/position_label"
+                    android:textColor="@color/ink"
+                    android:textSize="16sp" />
+                <SeekBar
+                    android:id="@+id/position"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:max="100" />
+            </LinearLayout>
+            <TextView
+                android:id="@+id/hide_notification"
+                style="@style/Caption"
+                android:background="?android:attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:text="@string/hide_notification"
+                android:textColor="@color/button"
+                android:textSize="15sp" />
+        </LinearLayout>
+
         <Button
             android:id="@+id/toggle"
             android:layout_width="match_parent"

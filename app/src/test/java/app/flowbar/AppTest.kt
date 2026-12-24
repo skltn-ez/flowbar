@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import android.view.inspector.WindowInspector
 import android.widget.Button
 import android.widget.ListView
 import android.widget.TextView
@@ -24,6 +25,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
+import org.robolectric.shadows.ShadowSettings
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
@@ -140,6 +142,31 @@ class AppTest {
             assertEquals(0, bitmap.getPixel(48, 10))
             assertEquals(0, bitmap.getPixel(48, 86))
         }
+    }
+
+    @Test fun floatingMeterFollowsItsSettingAndPermission() {
+        val settings = Settings(app)
+        settings.floating = true
+        val windows = {
+            ShadowLooper.runUiThreadTasks() // Windows are removed on the next pass.
+            WindowInspector.getGlobalWindowViews().filterIsInstance<TextView>()
+        }
+        val service = Robolectric.buildService(MeterService::class.java).create()
+        ShadowLooper.runUiThreadTasks()
+        assertTrue(windows().isEmpty())
+
+        ShadowSettings.setCanDrawOverlays(true)
+        settings.floatingPosition = 60
+        ShadowLooper.runUiThreadTasks()
+        assertEquals("0K", windows().single().text.toString())
+        settings.iconMode = IconMode.BOTH
+        assertEquals("↓0K ↑0K", windows().single().text.toString())
+
+        settings.floating = false
+        assertTrue(windows().isEmpty())
+        settings.floating = true
+        service.destroy()
+        assertTrue(windows().isEmpty())
     }
 
     @Test fun iconShowsDownloadOnlyByDefault() {

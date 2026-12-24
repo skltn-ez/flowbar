@@ -25,6 +25,15 @@ class Settings(context: Context) {
         get() = prefs.getInt("refreshSeconds", 1)
         set(value) = prefs.edit().putInt("refreshSeconds", value).apply()
 
+    var floating: Boolean
+        get() = prefs.getBoolean("floating", false)
+        set(value) = prefs.edit().putBoolean("floating", value).apply()
+
+    /** 0 is the left edge of the screen, 100 the right. */
+    var floatingPosition: Int
+        get() = prefs.getInt("floatingPosition", 30)
+        set(value) = prefs.edit().putInt("floatingPosition", value).apply()
+
     var iconMode: IconMode
         get() = IconMode.entries.find { it.name == prefs.getString("icon", null) } ?: IconMode.DOWN
         set(value) = prefs.edit().putString("icon", value.name).apply()

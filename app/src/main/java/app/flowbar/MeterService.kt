@@ -12,6 +12,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.graphics.drawable.Icon
 import android.os.Handler
 import android.os.IBinder
@@ -29,6 +30,7 @@ class MeterService : Service() {
     private val icon = IconRenderer()
     private lateinit var settings: Settings
     private lateinit var usage: UsageLog
+    private lateinit var floating: FloatingMeter
     private lateinit var watcher: NetworkWatcher
     private lateinit var notifications: NotificationManager
     private lateinit var formatter: SpeedFormatter
@@ -86,6 +88,7 @@ class MeterService : Service() {
 
         val first = Reading(Speed.ZERO, Connection(Link.NONE))
         usage = UsageLog(this)
+        floating = FloatingMeter(this)
         watcher = NetworkWatcher(this, handler, usage.baseline().mapValues { it.value.mobile })
         try {
             startForeground(
@@ -116,6 +119,11 @@ class MeterService : Service() {
         return START_STICKY
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (running) Meter.latest?.let { showFloating(it.speed) } // The screen may have turned.
+    }
+
     override fun onDestroy() {
         if (running) {
             pause()
@@ -124,6 +132,7 @@ class MeterService : Service() {
             unregisterReceiver(screenReceiver)
             settings.prefs.unregisterOnSharedPreferenceChangeListener(settingsListener)
             watcher.stop()
+            floating.hide()
             Meter.publish(null)
         }
         super.onDestroy()
@@ -145,10 +154,24 @@ class MeterService : Service() {
 
     private fun show(reading: Reading) {
         Meter.publish(reading)
+        showFloating(reading.speed)
         val next = describe(reading)
         if (next == shown) return // An idle connection costs no notification update.
         shown = next
         notifications.notify(NOTIFICATION_ID, build(next))
+    }
+
+    private fun showFloating(speed: Speed) {
+        if (!settings.floating) return floating.hide()
+        val down = formatter.short(speed.down)
+        val up = formatter.short(speed.up)
+        val both = settings.iconMode == IconMode.BOTH
+        val text = when (settings.iconMode) {
+            IconMode.DOWN -> down
+            IconMode.UP -> up
+            IconMode.BOTH -> "↓$down ↑$up"
+        }
+        floating.show(text, if (both) "↓999K ↑999K" else "999K", settings.floatingPosition)
     }
 
     private fun describe(reading: Reading): Shown {

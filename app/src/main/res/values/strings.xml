@@ -30,6 +30,9 @@
     <string name="refresh_label">Refresh</string>
     <string name="icon_label">Status bar icon</string>
     <string name="boot_label">Start after reboot</string>
+    <string name="floating_label">Floating meter</string>
+    <string name="position_label">Position</string>
+    <string name="hide_notification">To hide the notification, turn off Flowbar\'s notifications. The floating meter stays.</string>
     <string-array name="units">
         <item>Bytes (MB/s)</item>
         <item>Bits (Mb/s)</item>

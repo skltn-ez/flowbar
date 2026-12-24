@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="brand">#0A4FC4</color>
+    <color name="floating_text">#FFFFFF</color>
     <color name="notice">#FFB65C</color>
     <color name="on_notice">#101D2E</color>
 
