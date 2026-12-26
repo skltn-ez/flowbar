@@ -9,10 +9,10 @@ import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS
+import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
 import android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
-import android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION
 import android.provider.Settings.EXTRA_APP_PACKAGE
-import android.provider.Settings.canDrawOverlays
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.RelativeSizeSpan
@@ -20,7 +20,6 @@ import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
@@ -39,7 +38,7 @@ class MainActivity : Activity() {
     private lateinit var bars: SignalBarsView
     private lateinit var toggle: Button
     private lateinit var notice: TextView
-    private lateinit var floating: Switch
+    private lateinit var statusBar: Switch
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,26 +61,20 @@ class MainActivity : Activity() {
 
         toggle.setOnClickListener { if (settings.enabled) turnOff() else turnOn() }
         notice.setOnClickListener { openNotificationSettings() }
-        findViewById<View>(R.id.hide_notification).setOnClickListener { openNotificationSettings() }
-
-        floating = findViewById(R.id.floating)
-        floating.setOnCheckedChangeListener { _, checked ->
-            settings.floating = checked
-            showFloatingOptions()
-            if (checked && !canDrawOverlays(this)) {
-                startActivity(Intent(ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+        statusBar = findViewById(R.id.status_bar)
+        statusBar.setOnClickListener {
+            if (statusBar.isChecked) {
+                statusBar.isChecked = false // Only Android's own screen can turn it on.
+                startActivity(Intent(ACTION_ACCESSIBILITY_SETTINGS))
+            } else {
+                StatusBarService.current?.disableSelf()
+                showStatusBarHelp()
+                // The switch goes off at once, but Android takes a moment to agree.
+                statusBar.postDelayed({ if (!isDestroyed) refresh() }, 500)
             }
         }
-        findViewById<SeekBar>(R.id.position).apply {
-            progress = settings.floatingPosition
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
-                    if (fromUser) settings.floatingPosition = value
-                }
-
-                override fun onStartTrackingTouch(bar: SeekBar) = Unit
-                override fun onStopTrackingTouch(bar: SeekBar) = Unit
-            })
+        findViewById<View>(R.id.status_bar_blocked).setOnClickListener {
+            startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
 
         choice(R.id.units, R.array.units, if (settings.useBits) 1 else 0) { settings.useBits = it == 1 }
@@ -99,11 +92,16 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
-        // Back from Android's permission screen, or the permission was taken away since.
-        if (settings.floating && !canDrawOverlays(this)) settings.floating = false
-        floating.isChecked = settings.floating
-        showFloatingOptions()
-        Meter.listener = ::render
+        Meter.listener = {
+            // It can be turned on from Android's own shortcuts while this screen is open.
+            if (StatusBarService.current != null && !statusBar.isChecked) refresh() else render(it)
+        }
+        refresh()
+    }
+
+    private fun refresh() {
+        statusBar.isChecked = StatusBarService.isOn(this)
+        showStatusBarHelp()
         // Android can kill the service without the user turning it off; bring it back.
         if (settings.enabled && Meter.latest == null) MeterService.start(this)
         render(Meter.latest)
@@ -119,9 +117,9 @@ class MainActivity : Activity() {
         render(Meter.latest)
     }
 
-    private fun showFloatingOptions() {
-        findViewById<View>(R.id.floating_options).visibility =
-            if (floating.isChecked) View.VISIBLE else View.GONE
+    private fun showStatusBarHelp() {
+        findViewById<View>(R.id.status_bar_help).visibility =
+            if (statusBar.isChecked) View.GONE else View.VISIBLE
     }
 
     private fun openNotificationSettings() {
@@ -131,7 +129,7 @@ class MainActivity : Activity() {
     private fun turnOn() {
         settings.enabled = true
         MeterService.start(this)
-        if (Build.VERSION.SDK_INT >= 33 &&
+        if (Build.VERSION.SDK_INT >= 33 && !statusBar.isChecked &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
@@ -171,7 +169,7 @@ class MainActivity : Activity() {
         toggle.setTextColor(getColor(if (on) R.color.ink else R.color.on_button))
         toggle.backgroundTintList = ColorStateList.valueOf(getColor(if (on) R.color.track else R.color.button))
         val blocked = !getSystemService(NotificationManager::class.java).areNotificationsEnabled()
-        notice.visibility = if (on && blocked && !settings.floating) View.VISIBLE else View.GONE
+        notice.visibility = if (on && blocked && !statusBar.isChecked) View.VISIBLE else View.GONE
     }
 
     /** A large number with a smaller unit after it. */

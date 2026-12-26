@@ -5,8 +5,8 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.view.View
-import android.view.inspector.WindowInspector
 import android.widget.Button
 import android.widget.ListView
 import android.widget.TextView
@@ -25,7 +25,6 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
-import org.robolectric.shadows.ShadowSettings
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
@@ -144,29 +143,79 @@ class AppTest {
         }
     }
 
-    @Test fun floatingMeterFollowsItsSettingAndPermission() {
+    private fun connectStatusBar() = Robolectric.buildService(StatusBarService::class.java).create().also {
+        StatusBarService::class.java.getDeclaredMethod("onServiceConnected")
+            .apply { isAccessible = true }.invoke(it.get())
+        ShadowLooper.runUiThreadTasks()
+    }
+
+    @Test fun statusBarMeterRunsWithoutANotification() {
         val settings = Settings(app)
-        settings.floating = true
-        val windows = {
-            ShadowLooper.runUiThreadTasks() // Windows are removed on the next pass.
-            WindowInspector.getGlobalWindowViews().filterIsInstance<TextView>()
-        }
-        val service = Robolectric.buildService(MeterService::class.java).create()
+        val service = connectStatusBar()
+        assertNull(Meter.latest) // The user has not started the meter.
+        settings.enabled = true
         ShadowLooper.runUiThreadTasks()
-        assertTrue(windows().isEmpty())
-
-        ShadowSettings.setCanDrawOverlays(true)
-        settings.floatingPosition = 60
+        assertNotNull(Meter.latest)
+        assertTrue(shadowOf(manager).allNotifications.isEmpty())
+        settings.enabled = false
         ShadowLooper.runUiThreadTasks()
-        assertEquals("0K", windows().single().text.toString())
-        settings.iconMode = IconMode.BOTH
-        assertEquals("↓0K ↑0K", windows().single().text.toString())
-
-        settings.floating = false
-        assertTrue(windows().isEmpty())
-        settings.floating = true
+        assertNull(Meter.latest)
         service.destroy()
-        assertTrue(windows().isEmpty())
+        assertNull(StatusBarService.current)
+    }
+
+    @Test fun statusBarMeterWaitsForTheNotificationOne() {
+        Settings(app).enabled = true
+        val old = Robolectric.buildService(MeterService::class.java).create()
+        val service = connectStatusBar()
+        assertTrue(MeterService.running)
+        old.destroy()
+        assertFalse(MeterService.running)
+        ShadowLooper.runUiThreadTasks()
+        assertNotNull(Meter.latest)
+        service.destroy()
+        assertNull(Meter.latest)
+    }
+
+    @Test fun statusBarMeterRespectsStartAfterReboot() {
+        val settings = Settings(app)
+        settings.enabled = true
+        settings.lastBoot = 41
+        settings.startOnBoot = false
+        android.provider.Settings.Global.putInt(app.contentResolver, "boot_count", 42)
+        connectStatusBar().destroy()
+        assertFalse(settings.enabled)
+        settings.enabled = true
+        connectStatusBar().destroy() // Same boot, such as after an app update.
+        assertTrue(settings.enabled)
+    }
+
+    @Test fun notificationMeterStaysOffWhileTheStatusBarOneIsOn() {
+        val key = android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        android.provider.Settings.Secure.putString(app.contentResolver, key, "a.b/.C:app.flowbar/.StatusBarService")
+        assertTrue(StatusBarService.isOn(app))
+        MeterService.start(app)
+        assertNull(shadowOf(app).nextStartedService)
+        android.provider.Settings.Secure.putString(app.contentResolver, key, "a.b/.C")
+        assertFalse(StatusBarService.isOn(app))
+        MeterService.start(app)
+        assertNotNull(shadowOf(app).nextStartedService)
+    }
+
+    @Test fun iconGroupStartsAtItsLeftmostIcon() {
+        val clock = Rect(22, 0, 114, 66)
+        val signal = Rect(924, 12, 965, 53)
+        val battery = Rect(982, 15, 1003, 51)
+        assertEquals(924, StatusBarReader.groupStart(listOf(clock, battery, signal, Rect(700, 0, 700, 66)), 1080))
+        assertEquals(810, StatusBarReader.groupStart(listOf(clock), 1080))
+    }
+
+    @Test fun iconColorComesFromTheStrongestPixels() {
+        val faintBlack = 0x3D000000
+        val darkIcon = 0x99000000.toInt()
+        assertEquals(-1, StatusBarReader.iconColor(intArrayOf(0, 0, 0, 0x4DFFFFFF, 0x4DFFFFFF, 0x4DFFFFFF, -1, -1)))
+        assertEquals(darkIcon, StatusBarReader.iconColor(intArrayOf(0, 0, faintBlack, faintBlack, faintBlack, darkIcon, darkIcon)))
+        assertNull(StatusBarReader.iconColor(intArrayOf(0, faintBlack)))
     }
 
     @Test fun iconShowsDownloadOnlyByDefault() {

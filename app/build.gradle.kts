@@ -19,8 +19,8 @@ android {
         applicationId = "app.flowbar"
         minSdk = 31
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.3.1"
+        versionCode = 5
+        versionName = "0.4"
     }
 
     signingConfigs {
